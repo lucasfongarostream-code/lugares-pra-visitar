@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Flight Sim Trips</title>
+
+<style>
+    body{
+        font-family: Arial, sans-serif;
+        background:#0b1220;
+        color:white;
+        margin:0;
+        padding:30px;
+    }
+
+    h1{
+        text-align:center;
+        margin-bottom:30px;
+    }
+
+    .form{
+        background:#172033;
+        padding:20px;
+        border-radius:12px;
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+        max-width:500px;
+        margin:auto;
+    }
+
+    input, textarea, select{
+        padding:10px;
+        border:none;
+        border-radius:8px;
+        font-size:16px;
+    }
+
+    button{
+        padding:12px;
+        border:none;
+        border-radius:8px;
+        background:#3b82f6;
+        color:white;
+        font-weight:bold;
+        cursor:pointer;
+    }
+
+    button:hover{
+        background:#2563eb;
+    }
+
+    .cards{
+        margin-top:30px;
+        display:grid;
+        grid-template-columns:repeat(auto-fit, minmax(280px,1fr));
+        gap:20px;
+    }
+
+    .card{
+        background:#172033;
+        border-radius:12px;
+        padding:20px;
+        position:relative;
+    }
+
+    .visited{
+        border:2px solid #22c55e;
+    }
+
+    .stars{
+        color:gold;
+        font-size:18px;
+    }
+
+    .visitado{
+        margin-top:10px;
+        color:#22c55e;
+        font-weight:bold;
+    }
+
+    .delete{
+        position:absolute;
+        top:10px;
+        right:10px;
+        background:#ef4444;
+        border:none;
+        width:30px;
+        height:30px;
+        border-radius:50%;
+        cursor:pointer;
+    }
+
+    .delete:hover{
+        background:#dc2626;
+    }
+
+    .empty{
+        text-align:center;
+        opacity:0.7;
+        margin-top:40px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>✈️ Flight Sim Trips</h1>
+
+<div class="form">
+    <input type="text" id="local" placeholder="Lugar / Aeroporto">
+    
+    <input type="text" id="icao" placeholder="ICAO (ex: SBSP)">
+    
+    <textarea id="obs" placeholder="Observações"></textarea>
+
+    <select id="nota">
+        <option value="1">⭐ 1</option>
+        <option value="2">⭐ 2</option>
+        <option value="3">⭐ 3</option>
+        <option value="4">⭐ 4</option>
+        <option value="5">⭐ 5</option>
+    </select>
+
+    <label>
+        <input type="checkbox" id="visitado">
+        Já visitado
+    </label>
+
+    <button onclick="adicionarDestino()">
+        Salvar destino
+    </button>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<script>
+
+let destinos = JSON.parse(localStorage.getItem("destinosFS")) || [];
+
+function salvarDados(){
+    localStorage.setItem("destinosFS", JSON.stringify(destinos));
+}
+
+function adicionarDestino(){
+
+    const local = document.getElementById("local").value;
+    const icao = document.getElementById("icao").value;
+    const obs = document.getElementById("obs").value;
+    const nota = document.getElementById("nota").value;
+    const visitado = document.getElementById("visitado").checked;
+
+    if(!local){
+        alert("Digite um lugar");
+        return;
+    }
+
+    destinos.push({
+        id: Date.now(),
+        local,
+        icao,
+        obs,
+        nota,
+        visitado
+    });
+
+    salvarDados();
+    renderizar();
+
+    document.getElementById("local").value = "";
+    document.getElementById("icao").value = "";
+    document.getElementById("obs").value = "";
+    document.getElementById("nota").value = "5";
+    document.getElementById("visitado").checked = false;
+}
+
+function deletarDestino(id){
+    destinos = destinos.filter(d => d.id !== id);
+    salvarDados();
+    renderizar();
+}
+
+function alternarVisitado(id){
+    const destino = destinos.find(d => d.id === id);
+
+    destino.visitado = !destino.visitado;
+
+    salvarDados();
+    renderizar();
+}
+
+function estrelas(qtd){
+    return "⭐".repeat(qtd);
+}
+
+function renderizar(){
+
+    const cards = document.getElementById("cards");
+
+    if(destinos.length === 0){
+        cards.innerHTML = `
+            <div class="empty">
+                Nenhum destino salvo ✈️
+            </div>
+        `;
+        return;
+    }
+
+    cards.innerHTML = "";
+
+    destinos.reverse().forEach(destino => {
+
+        cards.innerHTML += `
+            <div class="card ${destino.visitado ? "visited" : ""}">
+                
+                <button class="delete"
+                    onclick="deletarDestino(${destino.id})">
+                    ×
+                </button>
+
+                <h2>${destino.local}</h2>
+
+                <p><b>ICAO:</b> ${destino.icao || "-"}</p>
+
+                <p>${destino.obs || ""}</p>
+
+                <div class="stars">
+                    ${estrelas(destino.nota)}
+                </div>
+
+                ${
+                    destino.visitado
+                    ? `<div class="visitado">✔ Visitado</div>`
+                    : ""
+                }
+
+                <br>
+
+                <button onclick="alternarVisitado(${destino.id})">
+                    ${destino.visitado ? "Desmarcar" : "Marcar como visitado"}
+                </button>
+            </div>
+        `;
+    });
+}
+
+renderizar();
+
+</script>
+
+</body>
+</html>
